@@ -49,6 +49,17 @@ const FULL_SYNC_DELAY_MSEC = 100
 
 const LSP_ERROR_SERVER_CANCELLED = -32802
 
+# Time limits for stopping a language server
+
+# Maximum wait for the "shutdown" reply before sending "exit"
+const STOP_SHUTDOWN_TIMEOUT_MSEC = 10000
+
+# Wait after "exit" before closing stdin (some servers ignore "exit")
+const STOP_EXIT_GRACE_MSEC = 100
+
+# Wait after "exit" before killing the server
+const STOP_KILL_TIMEOUT_MSEC = 2000
+
 # LSP server standard output handler
 # LSP responses from server handled by channel job in LSP mode
 def Output_cb(lspserver: dict<any>, chan: channel, msg: any): void
@@ -68,10 +79,29 @@ def Error_cb(lspserver: dict<any>, chan: channel, emsg: string): void
   lspserver.errorLog(emsg)
 enddef
 
+# TODO-UPDATE-COMMENT: An exit that StopServer() asked for is not reported
+# ---
 # LSP server exit callback.  Reports how the server exited, also in the debug
 # log, where a server that exits unexpectedly otherwise only shows as requests
 # that get no reply.
 def Exit_cb(lspserver: dict<any>, job: job, status: number): void
+  if job != lspserver.job
+    # an old job replaced by a new one
+    return
+  endif
+
+  if lspserver.stopRequested
+    # expected exit, StopServer() has cleaned up
+    var cbs: list<func> = lspserver.stoppedCbs
+    lspserver.stoppedCbs = []
+
+    for Cb in cbs
+      Cb()
+    endfor
+
+    return
+  endif
+
   var termsig: string = job->job_info().termsig
   var how: string = termsig->empty()
     ? $'exited with status {status}'
@@ -119,6 +149,8 @@ def StartServer(lspserver: dict<any>, bnr: number): number
 		exit_cb: function(Exit_cb, [lspserver])}
 
   lspserver.data = ''
+  lspserver.stopRequested = false
+  lspserver.stoppedCbs = []
   lspserver.caps = {}
   lspserver.omniCompletePending = false
   lspserver.completionResolved = []
@@ -309,6 +341,7 @@ def ShutdownServer(lspserver: dict<any>, resp_timeout: number = -1): void
   if resp_timeout != -1
     opts.timeout = resp_timeout
   endif
+  lspserver.stopRequested = true
   lspserver.rpc('shutdown', v:null, opts)
   if lspserver.debug
     lspserver.traceLog($'Sent shutdown request with {resp_timeout}ms timeout')
@@ -319,34 +352,62 @@ enddef
 def ExitServer(lspserver: dict<any>): void
   # Notification: 'exit'
   # Params: void
-  lspserver.sendNotification('exit')
+  lspserver.stopRequested = true
+  lspserver.sendMessage({jsonrpc: '2.0', method: 'exit'})
 enddef
 
-# Stop a LSP server
-def StopServer(lspserver: dict<any>): number
+# Stop a job that didn't exit by itself
+def StopJob(job: job, how: string)
+  if job->job_status() != 'run'
+    return
+  endif
+
+  if how == 'eof'
+    job->job_getchannel()->ch_close_in()
+  else
+    job->job_stop(how)
+  endif
+enddef
+
+# Stop a LSP server without waiting for it: "shutdown", "exit" after the
+# reply, then close stdin and kill if needed.  "StoppedCb" is called when the
+# server has exited.
+def StopServer(lspserver: dict<any>, StoppedCb: func = null_function): number
   if !lspserver.running
     util.WarnMsg($'LSP server {lspserver.name} is not running')
     return 0
   endif
 
-  # Send the shutdown request to the server
-  lspserver.shutdownServer()
-
-  # Notify the server to exit
-  lspserver.exitServer()
-
-  # Wait for the server to process the exit notification and exit for a
-  # maximum of 2 seconds.
-  var maxCount: number = 1000
   var job = lspserver.job
-  while job->job_status() == 'run' && maxCount > 0
-    sleep 2m
-    maxCount -= 1
-  endwhile
+  lspserver.stopRequested = true
+
+  if StoppedCb != null_function
+    lspserver.stoppedCbs->add(StoppedCb)
+  endif
+
+  var state = {exitSent: false}
+
+  var ExitJob = () => {
+    if state.exitSent || job->job_status() != 'run'
+      return
+    endif
+
+    state.exitSent = true
+    lspserver.traceLog('Sent exit notification')
+    job->ch_sendexpr({method: 'exit'})
+
+    timer_start(STOP_EXIT_GRACE_MSEC, (_) => StopJob(job, 'eof'))
+    timer_start(STOP_KILL_TIMEOUT_MSEC, (_) => StopJob(job, 'term'))
+    timer_start(STOP_KILL_TIMEOUT_MSEC * 2, (_) => StopJob(job, 'kill'))
+  }
 
   if job->job_status() == 'run'
-    job->job_stop()
+    # "exit" must not be sent before the "shutdown" reply
+    lspserver.traceLog('Sent shutdown request')
+    job->ch_sendexpr({method: 'shutdown'}, {callback: (_, _) => ExitJob()})
+    timer_start(STOP_SHUTDOWN_TIMEOUT_MSEC, (_) => ExitJob())
   endif
+
   if lspserver.diagnosticPullTimer != -1
     timer_stop(lspserver.diagnosticPullTimer)
     lspserver.diagnosticPullTimer = -1
@@ -617,11 +678,12 @@ def Rpc(lspserver: dict<any>, method: string, params: any,
 
   var id = lspserver.nextSyncRpcId
   lspserver.nextSyncRpcId += 1
-  var req = {
-    id: id,
-    method: method,
-    params: params
-  }
+  var req: dict<any> = {id: id, method: method}
+
+  # "params": null is invalid, leave it out
+  if params->type() != v:t_none
+    req.params = params
+  endif
 
   # Wait for the reply as long as ch_evalexpr() would
   var timeout: number = opts->get('timeout',
@@ -4140,6 +4202,8 @@ export def NewLspServer(serverParams: dict<any>): dict<any>
     running: false,
     ready: false,
     stoppedByUser: false,
+    stopRequested: false,
+    stoppedCbs: [],
     job: v:none,
     data: '',
     caps: {},

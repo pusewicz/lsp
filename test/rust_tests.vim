@@ -83,6 +83,7 @@ def g:Test_LspCodeAction_CreateFile_Subdir()
     END
     setline(1, lines)
     g:WaitForServerFileLoad(1)
+    assert_false(isdirectory('baz'))
     cursor(1, 1)
     :LspCodeAction 2
     # Don't wait for the server to clear the diagnostic: rust-analyzer watches
