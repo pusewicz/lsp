@@ -544,7 +544,7 @@ def g:Test_LspShowReferences()
     }
   END
   setline(1, lines)
-  :redraw!
+  g:WaitForServerFileLoad(0)
   cursor(5, 2)
   var bnr: number = bufnr()
   :LspShowReferences
@@ -812,7 +812,7 @@ def g:Test_UnicodeColumnCalc()
     }
   END
   setline(1, lines)
-  :redraw!
+  g:WaitForServerFileLoad(0)
 
   cursor(5, 1) # 😊😊😊😊 = a;
   search('a')
@@ -1270,6 +1270,7 @@ def g:Test_LspRename()
     }
   END
   assert_equal(expected, getline(1, '$'))
+  g:WaitForServerFileLoad(0)
 
   cursor(1, 1)
   search('counter')

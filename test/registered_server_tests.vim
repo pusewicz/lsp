@@ -98,6 +98,65 @@ def g:Test_LspServerConfigSet_RegisteredServer()
   endtry
 enddef
 
+def WaitForJobExit(job: job): number
+  g:WaitForAssert(() => assert_notequal('run', job->job_status()))
+  return job->job_info().exitval
+enddef
+
+# ":LspServer restart" starts the server again after it has exited and
+# ":LspServer stop" removes the symbol highlights
+def g:Test_RestartServer()
+  if exepath('python3')->empty()
+    return
+  endif
+
+  var logfile = 'Xstub_restart.log'
+  delete(logfile)
+
+  g:LspAddServer([{
+    name: 'stubrestart',
+    filetype: 'lspstubft',
+    path: exepath('python3'),
+    args: ['stub_lspserver.py', logfile]
+  }])
+
+  :new Xstub_restart.txt
+  setlocal filetype=lspstubft
+
+  var lspserver = buf.CurbufGetServers()[0]
+  g:WaitForAssert(() => assert_true(lspserver.ready))
+  var job = lspserver.job
+
+  :messages clear
+  :LspServer restart
+
+  assert_equal(0, WaitForJobExit(job))
+  g:WaitForAssert(() => assert_true(lspserver.ready))
+
+  assert_true(lspserver.running)
+  assert_notequal(job, lspserver.job)
+  assert_equal('run', lspserver.job->job_status())
+  assert_true(lspserver is buf.CurbufGetServers()[0])
+
+  assert_notmatch('Warn:\|Error:', execute('messages'))
+
+  assert_equal(['initialize', 'initialized', 'shutdown', 'exit',
+		'initialize', 'initialized'],
+	       logfile->readfile()->map((_, line) => line->json_decode().method))
+
+  setline(1, 'abc')
+  prop_add(1, 1, {type: 'LspTextRef', length: 3})
+
+  job = lspserver.job
+  :LspServer stop
+
+  assert_equal([], prop_list(1))
+  assert_equal(0, WaitForJobExit(job))
+
+  :%bw!
+  delete(logfile)
+enddef
+
 def g:StartLangServer(): bool
   return true
 enddef
