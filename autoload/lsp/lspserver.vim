@@ -316,6 +316,7 @@ def InitServer(lspserver: dict<any>, bnr: number)
   initparams.trace = 'off'
   initparams.capabilities =
     capabilities.GetClientCaps(lspserver.featureEnabled('watchFiles'))
+				->util.DeepExtend(lspserver.clientCapabilities)
   if !lspserver.initializationOptions->empty()
     initparams.initializationOptions = lspserver.initializationOptions
   else
@@ -4210,6 +4211,7 @@ export def NewLspServer(serverParams: dict<any>): dict<any>
     isExecuteCommandProvider: false,
     executeCommands: [],
     callHierarchyType: '',
+    clientCapabilities: serverParams.clientCapabilities->deepcopy(),
     completionTriggerChars: [],
     onTypeFormattingTriggers: [],
     customNotificationHandlers: serverParams.customNotificationHandlers->deepcopy(),

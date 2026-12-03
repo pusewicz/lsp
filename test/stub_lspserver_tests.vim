@@ -40,6 +40,7 @@ def MakeTestLspServer(notifications: list<dict<any>>): dict<any>
 	name: 'test',
 	path: 'test-lsp',
 	args: [],
+	clientCapabilities: {},
 	customNotificationHandlers: {},
 	customRequestHandlers: {},
 	debug: false,
@@ -6330,6 +6331,42 @@ def g:Test_TextdocDidChange_IncrementalSync_NoEolAnchorsToLastLineEnd()
 
   g:LspOptionsSet({incrementalSync: true})
   :%bw!
+enddef
+
+# Test for the clientCapabilities language server setting
+def g:Test_InitServer_ClientCapabilities()
+  var lspserver = MakeTestLspServer([])
+  lspserver.clientCapabilities = {
+    experimental: {serverStatusNotification: true},
+    textDocument: {hover: {contentFormat: ['plaintext']}},
+    workspace: {applyEdit: false}
+  }
+  var initRequests: list<dict<any>> = []
+  lspserver.rpc_a = (method, params, Cbfunc) => {
+    initRequests->add({method: method, params: params})
+  }
+  lspserver.initServer(bufnr())
+
+  assert_equal(1, initRequests->len())
+  assert_equal('initialize', initRequests[0].method)
+  var caps = initRequests[0].params.capabilities
+  var defaultCaps = capabilities.GetClientCaps()
+  # New capabilities are added
+  assert_equal(defaultCaps.experimental->extendnew(
+		 {serverStatusNotification: true}),
+	       caps.experimental)
+  # Dict values are merged with the default capabilities
+  assert_equal(['plaintext'], caps.textDocument.hover.contentFormat)
+  assert_equal(defaultCaps.textDocument.hover->keys()->sort(),
+	       caps.textDocument.hover->keys()->sort())
+  assert_equal(defaultCaps.textDocument.completion,
+	       caps.textDocument.completion)
+  # Other values replace the default capabilities
+  assert_equal(false, caps.workspace.applyEdit)
+  assert_equal(defaultCaps.workspace.workspaceFolders,
+	       caps.workspace.workspaceFolders)
+  # The default client capabilities are not changed
+  assert_notequal(['plaintext'], defaultCaps.textDocument.hover.contentFormat)
 enddef
 
 # Without a trailing newline, a hunk whose new text is a single empty last
@@ -14387,6 +14424,7 @@ def StartStubServer(logfile: string, extraArgs: list<string> = []): dict<any>
 	name: 'stub',
 	path: exepath('python3'),
 	args: ['stub_lspserver.py', logfile] + extraArgs,
+	clientCapabilities: {},
 	customNotificationHandlers: {},
 	customRequestHandlers: {},
 	debug: false,
