@@ -3320,6 +3320,7 @@ def g:Test_ConfigCheck_ServerProblems()
     path: 'sh',
     args: ['-c', 1],
     initializationOptions: {},
+    clientCapabilities: {experimental: {}},
     workspaceConfig: {},
     rootSearch: ['.git/'],
     runIfSearch: ['a'],
@@ -3360,6 +3361,7 @@ def g:Test_ConfigCheck_ServerProblems()
     processDiagHandler: 'Handler'}))
 
   assert_equal([
+    ['"clientCapabilities" is a List, expected a Dict', 'reset'],
     ['"customNotificationHandlers" is a List, expected a Dict', 'reset'],
     ['"customRequestHandlers" is a List, expected a Dict', 'reset'],
     ['"debug" is a Number, expected a Boolean', 'reset'],
@@ -3376,6 +3378,7 @@ def g:Test_ConfigCheck_ServerProblems()
   ], Problems({
     filetype: 'c',
     path: 'sh',
+    clientCapabilities: [],
     customNotificationHandlers: [],
     customRequestHandlers: [],
     debug: 1,
@@ -3433,6 +3436,7 @@ def g:Test_ConfigCheck_ServerNormalize()
     path: 'sh',
     name: 'sh',
     args: [],
+    clientCapabilities: {},
     customNotificationHandlers: {},
     customRequestHandlers: {},
     debug: false,

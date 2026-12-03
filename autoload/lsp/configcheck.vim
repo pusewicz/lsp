@@ -36,6 +36,7 @@ export const featureNames: list<string> = [
 
 export const serverKeys: dict<dict<any>> = {
   args: {types: [v:t_list], action: 'skip'},
+  clientCapabilities: {types: [v:t_dict], action: 'reset'},
   customNotificationHandlers: {types: [v:t_dict], action: 'reset'},
   customRequestHandlers: {types: [v:t_dict], action: 'reset'},
   debug: {types: [v:t_bool], action: 'reset'},
@@ -58,6 +59,7 @@ export const serverKeys: dict<dict<any>> = {
 
 const serverDefaults: dict<any> = {
   args: [],
+  clientCapabilities: {},
   customNotificationHandlers: {},
   customRequestHandlers: {},
   debug: false,
