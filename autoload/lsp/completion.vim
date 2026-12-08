@@ -1130,6 +1130,10 @@ enddef
 # Timer callback that shows the completion documentation "lines" with
 # 'filetype' "ft" in the preview window, or clears it when "lines" is empty.
 def UpdateCompletionPreview(lines: list<string>, ft: string, timer_id: number)
+  if !empty(&previewpopup)
+    return
+  endif
+
   try
     :wincmd P
     :setlocal modifiable
@@ -1552,6 +1556,10 @@ def LspCompleteConfigurePopup()
 enddef
 
 def LspSetPreviewFileType(timer_id: number)
+  if !empty(&previewpopup)
+    return
+  endif
+
   try
     :wincmd P
     setlocal modifiable
@@ -1589,10 +1597,9 @@ def LspSetPopupFileType()
 enddef
 
 def ClosePreviewWindow()
-  try
+  if empty(&previewpopup)
     :pclose
-  catch /E441/ # No preview window
-  endtry
+  endif
 enddef
 
 # complete done handler (LSP server-initiated actions after completion)
