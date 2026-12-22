@@ -11034,6 +11034,39 @@ def g:Test_SemanticHighlight_InitForItsServer()
   endtry
 enddef
 
+# Test that leaving Insert mode updates the semantic highlighting, as
+# TextChanged is skipped then when there is typeahead, and that initializing
+# the buffer again doesn't add the autocmds again.
+def g:Test_SemanticHighlight_InsertLeave()
+  g:LspOptionsSet({semanticHighlight: true})
+  try
+    var srv = MakeCapsServer({semanticTokensProvider: {
+      legend: {tokenTypes: [], tokenModifiers: []}, full: true}}, [])
+    :silent edit XSemanticInsertLeave.txt
+    var bnr = bufnr()
+    buf.BufLspServerSet(bnr, srv)
+    semantichighlight.BufferInit(srv, bnr)
+    semantichighlight.BufferInit(srv, bnr)
+    # autocmd_get() names the BufReadPost event BufRead
+    assert_equal(['BufRead', 'InsertLeave', 'TextChanged'],
+		 autocmd_get({group: 'LSPBufferAutocmds', bufnr: bnr})
+		   ->mapnew((_, a) => a.event)->sort())
+
+    var timer: number = b:LspSemanticTimer
+    timer_stop(timer)
+    b:LspSemanticTimer = 0
+    doautocmd InsertLeave
+    assert_true(b:LspSemanticTimer > 0)
+    assert_notequal(timer, b:LspSemanticTimer)
+    timer_stop(b:LspSemanticTimer)
+    b:LspSemanticTimer = 0
+    lsp.RemoveFile(bnr)
+  finally
+    g:LspOptionsSet({semanticHighlight: false})
+    :%bw!
+  endtry
+enddef
+
 # Test that initializing the inlay hints of a buffer again, as when it is
 # attached to the language servers again, doesn't add the autocmds again.
 def g:Test_InlayHints_BufferInitTwice()
