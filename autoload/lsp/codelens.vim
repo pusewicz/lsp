@@ -7,9 +7,15 @@ import './util.vim'
 
 # Functions related to handling LSP code lens
 
+var initialized: bool = false
+
 # Initialize the highlight group and the text property type used to show the
 # code lenses.
 export def InitOnce()
+  if initialized
+    return
+  endif
+
   hlset([{name: 'LspCodeLens', default: true, linksto: 'Comment'}])
   prop_type_add('LspCodeLens', {highlight: 'LspCodeLens'})
 
@@ -23,6 +29,8 @@ export def InitOnce()
 		event: 'WinScrolled',
 		pattern: '*',
 		cmd: 'CodeLensWinScrolled()'}])
+
+  initialized = true
 enddef
 
 # Let the user select one of the resolved code lens items "codeLensItems" in

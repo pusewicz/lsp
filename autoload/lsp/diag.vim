@@ -52,8 +52,14 @@ var drawnDiags: dict<dict<any>> = {}
 # buffer: [bnr] = [linterName, ...]
 var aleLinterNames: dict<list<string>> = {}
 
+var initialized: bool = false
+
 # Initialize the signs and the text property type used for diagnostics.
 export def InitOnce()
+  if initialized
+    return
+  endif
+
   # Signs and their highlight groups used for LSP diagnostics
   hlset([
     {name: 'LspDiagLine', default: true, linksto: 'NONE'},
@@ -146,6 +152,8 @@ export def InitOnce()
   endif
 
   appliedOptions = DisplayOptionsGet()
+
+  initialized = true
 enddef
 
 # Define the "LspDiagInlineDeprecated" highlight group to strike through the

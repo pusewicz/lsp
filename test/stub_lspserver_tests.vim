@@ -1300,7 +1300,7 @@ enddef
 # Test that the pulled diagnostics are stored when the reply arrives, and that
 # the request is sent again when the reply says that the content was modified.
 def g:Test_PullDiagnostics_Async()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XPullDiagnosticsAsync.txt
   setline(1, ['one', 'two'])
   var bnr = bufnr()
@@ -1337,7 +1337,7 @@ enddef
 # Test that closing a document cancels the pending pull diagnostics request
 # for it, and that its reply is ignored.
 def g:Test_PullDiagnostics_CancelledWhenDocumentClosed()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XPullDiagnosticsClosed.txt
   var bnr = bufnr()
   var notifications: list<dict<any>> = []
@@ -2213,7 +2213,7 @@ enddef
 def OpenRefreshTestDocuments(lspserver: dict<any>,
 			     otherServer: dict<any>): list<number>
   # Showing a buffer attached to a language server refreshes its diagnostics
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XRefresh1.txt
   silent! new XRefresh2.txt
   :hide
@@ -2412,9 +2412,7 @@ enddef
 # buffer, and that one without a result, as when the request was cancelled,
 # leaves them as they are.
 def g:Test_InlayHintsReply_RemovesHintsWhenThereAreNone()
-  if prop_type_get('LspInlayHintsType')->empty()
-    inlayhints.InitOnce()
-  endif
+  inlayhints.InitOnce()
   silent! edit XInlayHintsNone.txt
   setline(1, ['int x = f(1);'])
   var lspserver = MakeTestLspServer([])
@@ -2436,9 +2434,7 @@ enddef
 # Test that a reply received in Insert mode leaves the inlay hints shown in
 # the buffer as they are, and makes the next cursor rest request them again.
 def g:Test_InlayHintsReply_KeepsHintsInInsertMode()
-  if prop_type_get('LspInlayHintsType')->empty()
-    inlayhints.InitOnce()
-  endif
+  inlayhints.InitOnce()
   silent! edit XInlayHintsInsertMode.txt
   setline(1, ['int x = f(1);'])
   var bnr = bufnr()
@@ -2468,9 +2464,7 @@ enddef
 
 def MakeInlayHintResolveServer(resolved: dict<any>,
 			       requests: list<dict<any>>): dict<any>
-  if prop_type_get('LspInlayHintsType')->empty()
-    inlayhints.InitOnce()
-  endif
+  inlayhints.InitOnce()
   var lspserver = MakeTestLspServer([])
   lspserver.running = true
   lspserver.ready = true
@@ -2675,9 +2669,7 @@ enddef
 # CursorHold in Insert mode, where no update requests them.  Not for a buffer
 # that no window shows.
 def g:Test_InlayHints_RequestVisibleLines()
-  if prop_type_get('LspInlayHintsType')->empty()
-    inlayhints.InitOnce()
-  endif
+  inlayhints.InitOnce()
   silent! edit XInlayHintsVisible.txt
   :only
   setline(1, range(1, 1000)->mapnew((_, n) => $'line {n}'))
@@ -3236,7 +3228,7 @@ enddef
 # to pass to RemoveAleStub().
 def InstallAleStub(): string
   # The plugin draws the highlights for the diagnostic tags with ALE.
-  DiagInitOnce()
+  diag.InitOnce()
   var root = tempname()
   mkdir($'{root}/autoload/ale', 'p')
   var fname = $'{root}/autoload/ale/other_source.vim'
@@ -3546,7 +3538,7 @@ enddef
 # diagnostics drawn in it (#145).  After a text change, or with other
 # diagnostics or options, they are drawn again.
 def g:Test_DiagNotification_SkipsUnchangedDiags()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XDiagsUnchanged.c
   setline(1, ['int a;', 'int b;', 'int c;'])
   var bnr = bufnr()
@@ -3611,14 +3603,6 @@ def g:Test_DiagNotification_SkipsUnchangedDiags()
   endtry
 enddef
 
-# Define the diagnostic signs and text property types, which are otherwise
-# defined only when the first language server is started.
-def DiagInitOnce()
-  if prop_type_get('LspDiagVirtualTextError')->empty()
-    diag.InitOnce()
-  endif
-enddef
-
 # Return a diagnostic for "message" starting at the zero-based "startLine" and
 # "startChar" with "severity", or without a severity if it is 0.
 def MakeDiag(startLine: number, startChar: number, severity: number,
@@ -3656,7 +3640,7 @@ enddef
 # each line, across all the servers, gets virtual text.  Signs and inline
 # highlights are still placed for every diagnostic.
 def g:Test_DiagVirtualTextMostSevere()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XDiagVirtualTextMostSevere.txt
   setline(1, ['int alpha = beta + gamma;', 'int delta = epsilon;',
 	      'int zeta;', 'int eta;'])
@@ -3727,7 +3711,7 @@ enddef
 # highlights: no sign, no virtual text and no highlight for its severity,
 # unless "highlightDiagInline" is off.  Unsupported tags are ignored.
 def g:Test_DiagTags_Visuals()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XDiagTags.txt
   setline(1, ['int unused, xyz;', 'old_api();', 'int yyy;', 'int zzz;'])
   var bnr = bufnr()
@@ -3782,7 +3766,7 @@ enddef
 # "LspDiagInlineDeprecated" strikes through the text.  The latter is set again
 # for a color scheme that clears it, but a definition of its own is kept.
 def g:Test_DiagTags_Highlights()
-  DiagInitOnce()
+  diag.InitOnce()
   const strikethrough: dict<any> = {term: {strikethrough: true},
 				    cterm: {strikethrough: true},
 				    gui: {strikethrough: true}}
@@ -3825,7 +3809,7 @@ enddef
 # ":LspDiag current" still displays it.  A diagnostic of another severity with
 # a tag is listed, and with "highlightDiagInline" off, so is the hint.
 def g:Test_DiagTags_Listed()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XDiagTagsListed.txt
   setline(1, ['int a;', 'int unused;', 'int b;', 'old_api();', 'int c;'])
   var bnr = bufnr()
@@ -3884,7 +3868,7 @@ enddef
 # ALE draws the other diagnostics, and the plugin draws only the highlights for
 # the tags, of every diagnostic.
 def g:Test_DiagTags_Ale()
-  DiagInitOnce()
+  diag.InitOnce()
   var aleStub = InstallAleStub()
   silent! edit XDiagTagsAle.c
   setline(1, ['int a;', 'int unused;', 'int b;', 'old_api();', 'int c;'])
@@ -4336,7 +4320,7 @@ enddef
 # deleted.  A diagnostic past the end of the buffer is at the end of the last
 # line, and a range ending past it ends there.
 def g:Test_DiagsPastEndOfBuffer_Visuals()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XDiagsPastEndVisuals.txt
   g:LspOptionsSet({showDiagWithVirtualText: true})
   var bnr = bufnr()
@@ -4558,7 +4542,7 @@ enddef
 # Changing the alignment or the wrapping of the diagnostic virtual text
 # re-places the virtual text without waiting for new diagnostics.
 def g:Test_DiagOptionsChanged_VirtualTextAlignAndWrap()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XDiagOptionsVirtualText.txt
   setline(1, ['int alpha;', 'int beta;'])
   var bnr = bufnr()
@@ -4602,7 +4586,7 @@ enddef
 # current one is indented to the diagnostic column of that buffer's line,
 # with tabs expanded with that buffer's 'tabstop' and 'vartabstop'.
 def g:Test_DiagVirtualTextPadding_NonCurrentBuffer()
-  DiagInitOnce()
+  diag.InitOnce()
   var saveHidden = &hidden
   :set hidden
   silent! edit XDiagPaddingTarget.txt
@@ -4638,7 +4622,7 @@ enddef
 # Changing the diagnostic sign texts updates the placed signs and the symbols
 # of the virtual text placed after a line.
 def g:Test_DiagOptionsChanged_SignText()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XDiagOptionsSignText.txt
   setline(1, ['int alpha;', 'int beta;', 'int gamma;', 'int delta;'])
   var bnr = bufnr()
@@ -4670,7 +4654,7 @@ enddef
 # Turning a diagnostics display option off removes what it placed, and turning
 # it on places it, without waiting for new diagnostics.
 def g:Test_DiagOptionsChanged_ShowAndHide()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XDiagOptionsShowAndHide.txt
   setline(1, ['int alpha;', 'int beta;'])
   var bnr = bufnr()
@@ -4732,7 +4716,7 @@ enddef
 # Turning the diagnostic balloon or the diagnostic message on the status line
 # on or off applies to the buffers that already have a language server.
 def g:Test_DiagOptionsChanged_BalloonAndStatusLine()
-  DiagInitOnce()
+  diag.InitOnce()
   var saveBalloonEval = &ballooneval
   var saveBalloonEvalTerm = &balloonevalterm
   :set noballooneval noballoonevalterm
@@ -7482,7 +7466,7 @@ enddef
 # Test that the diagnostics for a file are stored for the buffer of the file,
 # not for a buffer that the file name matches as a file pattern.
 def g:Test_DiagNotification_FileNameIsNotAPattern()
-  DiagInitOnce()
+  diag.InitOnce()
   for [target, decoy] in PatternDecoys()
     writefile(['int target;'], target)
     writefile(['int decoy;'], decoy)
@@ -8790,14 +8774,6 @@ def g:Test_LspCodeLens_ResolvesItems()
   endtry
 enddef
 
-# Define the code lens highlight group and text property type, which are
-# otherwise defined only when the first language server is started.
-def CodeLensInitOnce()
-  if prop_type_get('LspCodeLens')->empty()
-    codelens.InitOnce()
-  endif
-enddef
-
 # Returns the LSP range of the character at "character" on the zero-based
 # line "line".
 def CodeLensRange(line: number, character: number): dict<any>
@@ -8848,7 +8824,7 @@ enddef
 # line with several, in the order of their columns.  Resetting the option
 # removes them.
 def g:Test_CodeLens_ShownAboveTheirLines()
-  CodeLensInitOnce()
+  codelens.InitOnce()
   silent! edit XCodeLensShow.txt
   setlocal tabstop=4
   setline(1, ['fn a() {}', "\t  fn b() {}", 'fn c() {}', 'fn d() {}'])
@@ -8885,7 +8861,7 @@ enddef
 # Test that only the code lenses in view are resolved (#121): the others when
 # a window scrolls to them, once.  The resolved ones are shown right away.
 def g:Test_CodeLens_ResolvesOnlyVisible()
-  CodeLensInitOnce()
+  codelens.InitOnce()
   silent! edit XCodeLensVisible.txt
   setline(1, range(1, 200)->mapnew((_, n) => $'fn f{n}() {{}}'))
   var bnr = bufnr()
@@ -8933,7 +8909,7 @@ enddef
 # that a reply to a request made before a change is dropped, and that the code
 # lenses are not updated in Insert mode, but when the cursor rests after it.
 def g:Test_CodeLens_UpdatedAfterChange()
-  CodeLensInitOnce()
+  codelens.InitOnce()
   silent! edit XCodeLensChange.txt
   setline(1, ['one', 'two'])
   var bnr = bufnr()
@@ -8991,7 +8967,7 @@ enddef
 # Test that detaching a buffer from its language servers removes the code
 # lenses shown in it and stops updating them.
 def g:Test_CodeLens_RemovedWhenDetached()
-  CodeLensInitOnce()
+  codelens.InitOnce()
   silent! edit XCodeLensDetach.txt
   setline(1, ['one'])
   var bnr = bufnr()
@@ -10204,14 +10180,6 @@ def DocSymbolHighlightProps(): list<list<any>>
     ->sort()
 enddef
 
-# Define the text property types of the :LspDocumentSymbol popup, which are
-# otherwise defined only when the first language server is started.
-def SymbolInitOnce()
-  if prop_type_get('LspSymbolNameProp')->empty()
-    symbol.InitOnce()
-  endif
-enddef
-
 # Test the :LspDocumentSymbol popup for both kinds of reply to a
 # "textDocument/documentSymbol" request: the symbols that it lists, the range
 # and the name that it highlights for the selected symbol, and the location
@@ -10231,7 +10199,7 @@ def g:Test_LspDocumentSymbol_DocumentSymbolAndSymbolInformation()
 		   ['LspSymbolRangeProp', 2, 3, 11]],
      aFieldPos: [2, 3]}
   ]
-  SymbolInitOnce()
+  symbol.InitOnce()
   for c in cases
     var lspserver = MakeDocSymbolsServer(c.hierarchical)
     var srcBnr = -1
@@ -11547,9 +11515,7 @@ enddef
 
 def MakeSemanticRangeServer(provider: dict<any>, requests: list<dict<any>>,
 			    notifications: list<dict<any>>): dict<any>
-  if prop_type_get('LspSemanticVariable')->empty()
-    semantichighlight.InitOnce()
-  endif
+  semantichighlight.InitOnce()
   var lspserver = MakeCapsServer({
     textDocumentSync: {openClose: true, change: 1},
     semanticTokensProvider: {legend: {tokenTypes: ['variable'],
@@ -11870,7 +11836,7 @@ enddef
 # language server provides inline completions and the feature isn't disabled
 # for it, and removed when the buffer is detached.
 def g:Test_InlineCompletion_BufferInit()
-  InlineCompletionInitOnce()
+  inlinecompletion.InitOnce()
   for disabled in [false, true]
     var srv = MakeCapsServer({textDocumentSync: {openClose: true, change: 1},
 			      inlineCompletionProvider: true}, [])
@@ -11893,14 +11859,6 @@ def g:Test_InlineCompletion_BufferInit()
   delete('XInlineCompletionInit.txt')
 enddef
 
-# Define the text property type of the inline completions, which is otherwise
-# defined only when the first language server is started.
-def InlineCompletionInitOnce()
-  if prop_type_get('LspInlineCompletion')->empty()
-    inlinecompletion.InitOnce()
-  endif
-enddef
-
 # Returns a running and ready language server that provides the inline
 # completions of the current buffer.  It replies to the n-th inline completion
 # request with "replies[n]", or with none when there are fewer replies, from a
@@ -11911,7 +11869,7 @@ def MakeInlineCompletionServer(replies: list<any>,
 			       requests: list<dict<any>>,
 			       commands: list<dict<any>> = [],
 			       notifications: list<dict<any>> = []): dict<any>
-  InlineCompletionInitOnce()
+  inlinecompletion.InitOnce()
   var srv = MakeCapsServer({inlineCompletionProvider: true}, notifications)
   srv.rpc_a = (method: string, params: any, Cbfunc: func, _ = {}): number => {
     requests->add({method: method, params: params->deepcopy()})
@@ -12259,7 +12217,7 @@ enddef
 # Test that an inline completion is shown when the reply of a language server
 # job arrives.  The request is sent before Vim waits, which reads the reply.
 def g:Test_InlineCompletion_AsyncReply()
-  InlineCompletionInitOnce()
+  inlinecompletion.InitOnce()
   silent! edit XInlineCompletionAsync.txt
   setline(1, ['x = '])
   var bnr = bufnr()
@@ -13542,7 +13500,7 @@ def g:Test_WorkspaceDiagnostics_AsksAgain()
 enddef
 
 def g:Test_WorkspaceDiagnostics_OpenDocumentKeepsItsOwnDiags()
-  DiagInitOnce()
+  diag.InitOnce()
   silent! edit XWorkspaceDiagOpen.txt
   setline(1, ['one', 'two'])
   var openBnr = bufnr()
@@ -14608,6 +14566,291 @@ def g:Test_ServerExit_Unexpected()
   assert_false(lspserver.running)
 
   delete(logfile)
+enddef
+
+def ConfigTestServerInput(logfile: string): string
+  return logfile->filereadable() ? logfile->readfile()->join('') : ''
+enddef
+
+def g:Test_LspServerConfigSet_RegisteredServer()
+  var logfile = tempname()
+  g:LspAddServer([{
+    name: 'configset',
+    filetype: ['lspconfigset', 'lspconfigset2'],
+    path: 'sh',
+    args: ['-c', 'head -c 1 >"$2"; printf "%s" "$1"; exec cat >>"$2"', 'sh',
+	   EncodeLspMessages([{jsonrpc: '2.0', id: 1,
+			       result: {capabilities: {}}}]),
+	   logfile]
+  }])
+
+  assert_equal(0, g:LspServerConfigSet('configset-unknown', {stub: {}}))
+  var config = {stub: {level: 1}}
+  assert_equal(1, g:LspServerConfigSet('configset', config))
+  config.stub.level = 9
+
+  silent! edit XConfigSet.txt
+  setlocal filetype=lspconfigset
+  var lspserver = buf.CurbufGetServers()[0]
+  var SendNotification = lspserver.sendNotification
+  var SendResponse = lspserver.sendResponse
+  try
+    g:WaitForAssert(() => assert_true(lspserver.ready))
+    g:WaitForAssert(() => assert_match('"settings":{"stub":{"level":1}}',
+				       ConfigTestServerInput(logfile)))
+
+    var notifications: list<dict<any>> = []
+    var responses: list<dict<any>> = []
+    lspserver.sendNotification = function(CaptureNotification, [notifications])
+    lspserver.sendResponse = function(CaptureResponse, [responses])
+
+    assert_equal(1, g:LspServerConfigSet('configset', {stub: {level: 2}}))
+    assert_equal([ConfigNotification({stub: {level: 2}})], notifications)
+    lspserver.processRequest({id: 7, method: 'workspace/configuration',
+			      params: {items: [{section: 'stub'}]}})
+    assert_equal([{level: 2}], responses[0].result)
+
+    notifications->filter('0')
+    lspserver.ready = false
+    assert_equal(1, g:LspServerConfigSet('configset', {stub: {level: 3}}))
+    assert_equal([], notifications)
+    assert_equal({stub: {level: 3}}, lspserver.workspaceConfig)
+    lspserver.ready = true
+
+    assert_equal(1, g:LspServerConfigSet('configset', {}))
+    assert_equal([ConfigNotification({})], notifications)
+
+    lspserver.sendNotification = SendNotification
+    lspserver.sendResponse = SendResponse
+    assert_equal(1, g:LspServerConfigSet('configset', {stub: {level: 4}}))
+    g:WaitForAssert(() => assert_match('"settings":{"stub":{"level":4}}',
+				       ConfigTestServerInput(logfile)))
+
+    job_stop(lspserver.job)
+    g:WaitForAssert(() => assert_false(lspserver.running))
+    delete(logfile)
+    :LspServer restart
+    assert_true(lspserver is buf.CurbufGetServers()[0])
+    g:WaitForAssert(() => assert_true(lspserver.ready))
+    g:WaitForAssert(() => assert_match('"settings":{"stub":{"level":4}}',
+				       ConfigTestServerInput(logfile)))
+  finally
+    lspserver.sendNotification = SendNotification
+    lspserver.sendResponse = SendResponse
+    job_stop(lspserver.job)
+    g:WaitForAssert(() => assert_false(lspserver.running))
+    :%bw!
+    delete(logfile)
+  endtry
+enddef
+
+# ":LspServer restart" starts the server again after it has exited and
+# ":LspServer stop" removes the symbol highlights
+def g:Test_RestartServer()
+  if exepath('python3')->empty()
+    return
+  endif
+
+  var logfile = 'Xstub_restart.log'
+  delete(logfile)
+
+  g:LspAddServer([{
+    name: 'stubrestart',
+    filetype: 'lspstubft',
+    path: exepath('python3'),
+    args: ['stub_lspserver.py', logfile]
+  }])
+
+  :new Xstub_restart.txt
+  setlocal filetype=lspstubft
+
+  var lspserver = buf.CurbufGetServers()[0]
+  g:WaitForAssert(() => assert_true(lspserver.ready))
+  var job = lspserver.job
+
+  :messages clear
+  :LspServer restart
+
+  assert_equal(0, WaitForJobExit(job))
+  g:WaitForAssert(() => assert_true(lspserver.ready))
+
+  assert_true(lspserver.running)
+  assert_notequal(job, lspserver.job)
+  assert_equal('run', lspserver.job->job_status())
+  assert_true(lspserver is buf.CurbufGetServers()[0])
+
+  assert_notmatch('Warn:\|Error:', execute('messages'))
+
+  assert_equal(['initialize', 'initialized', 'shutdown', 'exit',
+		'initialize', 'initialized'],
+	       logfile->readfile()->map((_, line) => line->json_decode().method))
+
+  setline(1, 'abc')
+  prop_add(1, 1, {type: 'LspTextRef', length: 3})
+
+  job = lspserver.job
+  :LspServer stop
+
+  assert_equal([], prop_list(1))
+  assert_equal(0, WaitForJobExit(job))
+
+  :%bw!
+  delete(logfile)
+enddef
+
+def g:Test_InitOnce_CalledTwice()
+  var InitAll = () => {
+    codelens.InitOnce()
+    completion.InitOnce()
+    diag.InitOnce()
+    inlayhints.InitOnce()
+    documentcolor.InitOnce()
+    inlinecompletion.InitOnce()
+    signature.InitOnce()
+    symbol.InitOnce()
+    semantichighlight.InitOnce()
+    ontypeformat.InitOnce()
+    linkedediting.InitOnce()
+  }
+  var Autocmds = () => ['LspCmds', 'LspInlineCompletion',
+			'LspOnTypeFormatting']
+    ->mapnew((_, group) => autocmd_get({group: group}))
+
+  InitAll()
+  autocmd_add([{group: 'LspOnTypeFormatting', event: 'InsertEnter',
+		bufnr: bufnr(), cmd: 'eval 0'}])
+  var autocmds = Autocmds()
+  var propTypes = prop_type_list()
+  assert_notequal([], autocmds[0])
+  assert_notequal([], autocmds[1])
+  assert_notequal([], autocmds[2])
+
+  InitAll()
+  assert_equal(autocmds, Autocmds())
+  assert_equal(propTypes, prop_type_list())
+  :%bw!
+enddef
+
+def AddSilentServer(name: string, filetypes: list<string>,
+		    caps: dict<any>, features: dict<bool> = {})
+  g:LspAddServer([{
+    name: name,
+    filetype: filetypes,
+    path: 'sh',
+    args: ['-c', 'head -c 1 >/dev/null; printf "%s" "$1"; exec cat >/dev/null',
+	   'sh', EncodeLspMessages([{jsonrpc: '2.0', id: 1,
+				     result: {capabilities: caps}}])],
+    features: features
+  }])
+enddef
+
+def EditWithServer(fname: string, filetype: string): dict<any>
+  exe $'silent! edit {fname}'
+  &l:filetype = filetype
+  var lspserver = buf.CurbufGetServers()[0]
+  g:WaitForAssert(() => assert_true(lspserver.ready))
+  return lspserver
+enddef
+
+def KillServer(lspserver: dict<any>)
+  job_stop(lspserver.job, 'kill')
+  g:WaitForAssert(() => assert_false(lspserver.running))
+enddef
+
+def g:Test_WorkspaceDiagnostics_RegisteredServers()
+  var caps = {diagnosticProvider: {workspaceDiagnostics: true}}
+  AddSilentServer('wsdiag', ['lspwsdiag1', 'lspwsdiag2'], caps)
+  AddSilentServer('wsdiagnone', ['lspwsdiagnone'], {})
+  AddSilentServer('wsdiagoff', ['lspwsdiagoff'], caps, {diagnostics: false})
+  var uri = util.LspFileToUri('XWorkspaceDiagRegisteredOther.txt')
+  var servers: list<dict<any>> = []
+  setqflist([], 'f')
+  :set hidden
+  try
+    var lspserver = EditWithServer('XWorkspaceDiagRegistered1.txt',
+				   'lspwsdiag1')
+    servers->add(lspserver)
+    assert_true(lspserver is EditWithServer('XWorkspaceDiagRegistered2.txt',
+					    'lspwsdiag2'))
+    servers->add(EditWithServer('XWorkspaceDiagRegistered3.txt',
+				'lspwsdiagnone'))
+    servers->add(EditWithServer('XWorkspaceDiagRegistered4.txt',
+				'lspwsdiagoff'))
+
+    :LspDiag workspace
+    assert_equal('quickfix', &buftype)
+    assert_equal([1, 0, 0],
+		 servers->mapnew((_, server) => server.workspaceDiagRequests))
+
+    SendWorkspaceDiagPartial(lspserver, lspserver.workspaceDiagToken, uri,
+			     'registered')
+    :LspDiag workspace
+    assert_equal(['registered'], QfTexts())
+    assert_equal(1, lspserver.workspaceDiagRequests)
+
+    KillServer(lspserver)
+    :LspDiag workspace
+    assert_equal(
+      'Error: No running language server supports workspace diagnostics',
+      LastMessage())
+  finally
+    for server in servers
+      if server.running
+	KillServer(server)
+      endif
+      StopWorkspaceDiagServer(server)
+    endfor
+    :set hidden&
+    :%bw!
+  endtry
+enddef
+
+def g:Test_WorkspaceDiagnostics_ResetWithServer()
+  AddSilentServer('wsdiagreset', ['lspwsdiagreset'],
+		  {diagnosticProvider: {workspaceDiagnostics: true}})
+  var lspserver = EditWithServer('XWorkspaceDiagReset.txt', 'lspwsdiagreset')
+  var bnr = bufnr()
+  var uri = util.LspFileToUri('XWorkspaceDiagResetOther.txt')
+  var SetState = (): number => {
+    var timer = timer_start(60000, (_) => {
+    })
+    lspserver.workspaceDiagTimer = timer
+    lspserver.workspaceDiagToken = 'lsp-workspace-diagnostic-9'
+    return timer
+  }
+  var AssertReset = (timer: number) => {
+    assert_equal('', lspserver.workspaceDiagToken)
+    assert_equal(-1, lspserver.workspaceDiagTimer)
+    assert_equal([], timer_info(timer))
+  }
+  try
+    var timer = SetState()
+    KillServer(lspserver)
+    AssertReset(timer)
+
+    timer = SetState()
+    diag.WorkspaceDiagReports(lspserver, {items: [
+      WorkspaceDiagFullReport(uri, 'old', [])]})
+    assert_equal([{uri: uri, value: 'old'}],
+		 diag.WorkspaceDiagResultIds(lspserver))
+    lspserver.startServer(bnr)
+    AssertReset(timer)
+    assert_equal([], diag.WorkspaceDiagResultIds(lspserver))
+    g:WaitForAssert(() => assert_true(lspserver.ready))
+
+    timer = SetState()
+    var job = lspserver.job
+    lspserver.stopServer()
+    AssertReset(timer)
+    job_stop(job, 'kill')
+    WaitForJobExit(job)
+  finally
+    if lspserver.running
+      KillServer(lspserver)
+    endif
+    StopWorkspaceDiagServer(lspserver)
+    :%bw!
+  endtry
 enddef
 
 # Only here to because the test runner needs it

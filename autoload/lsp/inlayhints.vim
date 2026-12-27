@@ -9,9 +9,15 @@ import './protocol.vim'
 import './textedit.vim'
 import './hover.vim'
 
+var initialized: bool = false
+
 # Initialize the highlight group and the text property type used for
 # inlay hints.
 export def InitOnce()
+  if initialized
+    return
+  endif
+
   hlset([
     {name: 'LspInlayHintsType', default: true, linksto: 'Label'},
     {name: 'LspInlayHintsParam', default: true, linksto: 'Conceal'}
@@ -29,6 +35,8 @@ export def InitOnce()
 		event: 'WinScrolled',
 		pattern: '*',
 		cmd: 'LspInlayHintsWinScrolled()'}])
+
+  initialized = true
 enddef
 
 # TODO-UPDATE-COMMENT: also drops the inlay hints kept for buffer "bnr"

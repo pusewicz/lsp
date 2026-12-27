@@ -10,9 +10,15 @@ import './options.vim' as opt
 import './util.vim'
 import './outline.vim'
 
+var initialized: bool = false
+
 # Initialize the highlight group and the text property type used for
 # document symbol search
 export def InitOnce()
+  if initialized
+    return
+  endif
+
   # Use a high priority value to override other highlights in the line
   hlset([
     {name: 'LspSymbolName', default: true, linksto: 'Search'},
@@ -26,6 +32,8 @@ export def InitOnce()
 				       combine: true,
 				       override: true,
 				       priority: 200})
+
+  initialized = true
 enddef
 
 # Handle keys pressed when the workspace symbol popup menu is displayed
