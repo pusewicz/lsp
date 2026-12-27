@@ -39,7 +39,13 @@ var TokenTypeMap: dict<string> = {
 # Cache text property type names to avoid rebuilding this list on each update.
 var TokenPropTypes: list<string> = TokenTypeMap->values()
 
+var initialized: bool = false
+
 export def InitOnce()
+  if initialized
+    return
+  endif
+
   # Define the default semantic token type highlight groups
   hlset([
     {name: 'LspSemanticNamespace', default: true, linksto: 'Type'},
@@ -75,6 +81,8 @@ export def InitOnce()
 		event: ['WinScrolled', 'TabEnter'],
 		pattern: '*',
 		cmd: 'LspSemanticWinScrolled()'}])
+
+  initialized = true
 enddef
 
 # Return the lines of the tokens at the indexes "indexes" in "tokens", as a

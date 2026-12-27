@@ -1103,9 +1103,7 @@ enddef
 def g:Test_SemanticTokens_PositionEncodings()
   silent! edit XSemanticTokensEncodings.txt
   setline(1, ['héllo wörld 😀 x', 'plain'])
-  if prop_type_get('LspSemanticFunction')->empty()
-    semantichighlight.InitOnce()
-  endif
+  semantichighlight.InitOnce()
   var tokenTypes = ['function', 'variable']
   # héllo, wörld, 😀 and x as [start, length] in UTF-8, UTF-16 and UTF-32
   var offsets: dict<list<list<number>>> = {
@@ -1160,9 +1158,7 @@ enddef
 def g:Test_SemanticTokens_StaleReplyIsCachedNotShown()
   silent! edit XSemanticTokensStale.txt
   setline(1, ['foo bar', 'baz'])
-  if prop_type_get('LspSemanticFunction')->empty()
-    semantichighlight.InitOnce()
-  endif
+  semantichighlight.InitOnce()
   var lspserver = {
     posEncoding: 32,
     semanticTokensLegend: {tokenTypes: ['function', 'variable'],
@@ -1215,9 +1211,7 @@ enddef
 def g:Test_SemanticTokens_DeltaUpdatesChangedLines()
   silent! edit XSemanticTokensDeltaLines.txt
   setline(1, ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'])
-  if prop_type_get('LspSemanticFunction')->empty()
-    semantichighlight.InitOnce()
-  endif
+  semantichighlight.InitOnce()
   var lspserver = {
     posEncoding: 32,
     semanticTokensLegend: {tokenTypes: ['function', 'variable'],

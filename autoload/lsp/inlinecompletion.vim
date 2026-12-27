@@ -50,17 +50,25 @@ var acceptItem: dict<any> = {}
 var acceptRest: string = ''
 var acceptReplacedLen: number = 0
 
+var initialized: bool = false
+
 # Define the highlight group and the text property type of the ghost text,
 # and the autocmd group of the inline completions, with the autocmd that
 # hides them when Insert mode ends.  InsertLeave is not triggered when CTRL-C
 # ends it.  Insert mode completion and the expression register don't end it.
 export def InitOnce()
+  if initialized
+    return
+  endif
+
   hlset([{name: 'LspInlineCompletion', default: true, linksto: 'Comment'}])
   prop_type_add('LspInlineCompletion', {highlight: 'LspInlineCompletion'})
   autocmd_add([{group: 'LspInlineCompletion',
 		event: 'ModeChanged',
 		pattern: 'i*:[^ic]*',
 		cmd: 'Dismiss()'}])
+
+  initialized = true
 enddef
 
 # Add the autocmds that request and show the inline completions of the

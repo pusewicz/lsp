@@ -25,11 +25,19 @@ import './buffer.vim' as buf
 #              inserted
 var typedChar: dict<any> = {}
 
+var initialized: bool = false
+
 # Pre-create the (empty) augroup used for the buffer-local trigger autocmds.
 export def InitOnce()
+  if initialized
+    return
+  endif
+
   augroup LspOnTypeFormatting
     autocmd!
   augroup END
+
+  initialized = true
 enddef
 
 # Remember that character "ch" is about to be inserted at the cursor in
