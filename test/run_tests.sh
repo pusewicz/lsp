@@ -30,10 +30,12 @@ rm -f results.txt
 # --- Configuration ---
 # Run the tests in the GUI when LSP_TEST_GUI is set, in the terminal otherwise.
 # "-f" keeps the GUI in the foreground, so that this script waits for it.
+# "-n": no swap files.  With a swap file left by a Vim that crashed, the next
+# run would wait for an answer to a prompt that is not visible.
 if [[ -n "$LSP_TEST_GUI" ]]; then
-  VIM_CMD="$VIMPRG -g -f -u NONE -U NONE -i NONE --noplugin -N"
+  VIM_CMD="$VIMPRG -g -f -u NONE -U NONE -i NONE --noplugin -N -n"
 else
-  VIM_CMD="$VIMPRG -u NONE -U NONE -i NONE --noplugin -N --not-a-term"
+  VIM_CMD="$VIMPRG -u NONE -U NONE -i NONE --noplugin -N -n --not-a-term"
 fi
 
 # Kill Vim when the tests in one file take longer than this many seconds, as
